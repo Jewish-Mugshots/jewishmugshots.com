@@ -13,7 +13,7 @@ const EXT_ATTEMPTS = [
 
 export async function handleSeedImages(request, env) {
   const bookings = await env.DB.prepare(
-    `SELECT b.id AS booking_id, b.post_id, b.booking_ref, b.sort_order
+    `SELECT b.id AS booking_id, b.post_id, b.booking_ref, b.sort_order, p.source_url
        FROM bookings b
        JOIN posts p ON p.id = b.post_id
        LEFT JOIN post_images i ON i.booking_id = b.id
@@ -28,10 +28,17 @@ export async function handleSeedImages(request, env) {
 
   const results = [];
   for (const b of bookings.results) {
+    // Derive county code from the source URL's slug: "...~{code}_{booking_ref}"
+    const m = (b.source_url || '').match(/~(\d+)_/);
+    const countyCode = m ? m[1] : null;
+    if (!countyCode) {
+      results.push({ booking_ref: b.booking_ref, status: 'no-county-code' });
+      continue;
+    }
     let fetched = null;
     const attempted = [];
     for (const { ext, contentType } of EXT_ATTEMPTS) {
-      const srcUrl = `https://recentlybooked.com/images/873/${b.booking_ref}.${ext}`;
+      const srcUrl = `https://recentlybooked.com/images/${countyCode}/${b.booking_ref}.${ext}`;
       try {
         const res = await fetch(srcUrl, {
           headers: {
