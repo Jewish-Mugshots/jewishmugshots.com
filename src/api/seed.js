@@ -1,51 +1,66 @@
-// One-shot image seeder.
-// Fetches mugshot photos from recentlybooked.com (constructed as
-// /images/873/{booking_ref}.webp) and uploads them to R2, linking
-// post_images rows to the correct post and booking.
+// Idempotent image backfill.
+// Fetches mugshot photos from recentlybooked.com (tries .webp first,
+// falls back to .jpg for older bookings) and uploads them to R2,
+// linking post_images rows to the correct post and booking.
 //
-// Self-disabling: refuses once post_images already has any rows.
+// Only processes bookings that don't already have an image row, so
+// it's safe to call repeatedly.
+
+const EXT_ATTEMPTS = [
+  { ext: 'webp', contentType: 'image/webp' },
+  { ext: 'jpg',  contentType: 'image/jpeg' },
+];
 
 export async function handleSeedImages(request, env) {
-  // Self-disable once images exist
-  const existing = await env.DB.prepare('SELECT COUNT(*) AS c FROM post_images').first();
-  if ((existing?.c || 0) > 0) {
-    return json({ success: false, error: 'Images already seeded; endpoint disabled.' }, 409);
-  }
-
   const bookings = await env.DB.prepare(
     `SELECT b.id AS booking_id, b.post_id, b.booking_ref, b.sort_order
        FROM bookings b
        JOIN posts p ON p.id = b.post_id
+       LEFT JOIN post_images i ON i.booking_id = b.id
       WHERE p.source_url LIKE 'https://recentlybooked.com/%'
+        AND i.id IS NULL
       ORDER BY b.post_id, b.sort_order`
   ).all();
 
+  if (!bookings.results.length) {
+    return json({ success: true, seeded: 0, note: 'All bookings already have images.' });
+  }
+
   const results = [];
   for (const b of bookings.results) {
-    const srcUrl = `https://recentlybooked.com/images/873/${b.booking_ref}.webp`;
-    const r2Key  = `posts/${b.post_id}/${b.booking_ref}.webp`;
+    let fetched = null;
+    const attempted = [];
+    for (const { ext, contentType } of EXT_ATTEMPTS) {
+      const srcUrl = `https://recentlybooked.com/images/873/${b.booking_ref}.${ext}`;
+      try {
+        const res = await fetch(srcUrl, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (compatible; JewishMugshots/1.0)',
+            'Accept': 'image/webp,image/jpeg,image/*',
+            'Referer': 'https://recentlybooked.com/'
+          }
+        });
+        attempted.push({ ext, http: res.status });
+        if (!res.ok) continue;
+        const bytes = await res.arrayBuffer();
+        if (bytes.byteLength < 100) continue;
+        fetched = { bytes, ext, contentType };
+        break;
+      } catch (err) {
+        attempted.push({ ext, error: String(err) });
+      }
+    }
+    if (!fetched) {
+      results.push({ booking_ref: b.booking_ref, status: 'fetch-failed', attempted });
+      continue;
+    }
+    const r2Key = `posts/${b.post_id}/${b.booking_ref}.${fetched.ext}`;
     try {
-      const res = await fetch(srcUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; JewishMugshots/1.0)',
-          'Accept': 'image/webp,image/*',
-          'Referer': 'https://recentlybooked.com/'
-        }
-      });
-      if (!res.ok) {
-        results.push({ booking_ref: b.booking_ref, status: 'fetch-failed', http: res.status });
-        continue;
-      }
-      const bytes = await res.arrayBuffer();
-      if (bytes.byteLength < 100) {
-        results.push({ booking_ref: b.booking_ref, status: 'empty', bytes: bytes.byteLength });
-        continue;
-      }
-      await env.MEDIA.put(r2Key, bytes, { httpMetadata: { contentType: 'image/webp' } });
+      await env.MEDIA.put(r2Key, fetched.bytes, { httpMetadata: { contentType: fetched.contentType } });
       await env.DB.prepare(
         'INSERT INTO post_images (post_id, booking_id, image_key, sort_order) VALUES (?,?,?,?)'
       ).bind(b.post_id, b.booking_id, r2Key, b.sort_order).run();
-      results.push({ booking_ref: b.booking_ref, status: 'ok', key: r2Key, bytes: bytes.byteLength });
+      results.push({ booking_ref: b.booking_ref, status: 'ok', key: r2Key, bytes: fetched.bytes.byteLength });
     } catch (err) {
       results.push({ booking_ref: b.booking_ref, status: 'error', error: String(err) });
     }
