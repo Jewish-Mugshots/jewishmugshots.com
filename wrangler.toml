@@ -1,0 +1,32 @@
+name = "jewishmugshots-com"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# ── D1 Database ───────────────────────────────────────────────────────────────
+# After running: wrangler d1 create jewishmugshots
+# Replace PLACEHOLDER_D1_ID with the returned database_id
+[[d1_databases]]
+binding = "DB"
+database_name = "jewishmugshots"
+database_id = "2e34be03-33d7-4394-8266-a26e34f8cf67"
+
+# ── R2 Bucket ─────────────────────────────────────────────────────────────────
+# After running: wrangler r2 bucket create jewishmugshots-media
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "jewishmugshots-media"
+
+# ── KV Namespace ──────────────────────────────────────────────────────────────
+# After running: wrangler kv:namespace create SESSIONS
+# Replace PLACEHOLDER_KV_ID with the returned id
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "d91875a55dfa40e9ac053441bab3b3f6"
+
+# ── Environment Variables ─────────────────────────────────────────────────────
+[vars]
+SITE_NAME = "JewishMugshots.com"
+ENVIRONMENT = "production"
+
+# ── Secrets (set via CLI) ─────────────────────────────────────────────────────
+# wrangler secret put ADMIN_JWT_SECRET   (random 64-char string)

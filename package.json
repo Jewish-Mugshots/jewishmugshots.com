@@ -1,0 +1,15 @@
+{
+  "name": "jewishmugshots",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute jewishmugshots --file=schema.sql",
+    "db:init:remote": "wrangler d1 execute jewishmugshots --remote --file=schema.sql",
+    "db:local": "wrangler d1 execute jewishmugshots --local --file=schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^3.99.0"
+  }
+}
