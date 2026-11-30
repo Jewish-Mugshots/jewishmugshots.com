@@ -1,7 +1,6 @@
 name = "jewishmugshots-com"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
-compatibility_flags = ["nodejs_compat"]
 
 # ── D1 Database ───────────────────────────────────────────────────────────────
 # After running: wrangler d1 create jewishmugshots
