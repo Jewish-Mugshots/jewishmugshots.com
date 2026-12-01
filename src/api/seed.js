@@ -103,11 +103,15 @@ export async function handleSeedUpload(request, env) {
   const post = await env.DB.prepare('SELECT id FROM posts WHERE id=?').bind(postId).first();
   if (!post) return json({ success: false, error: 'Post not found' }, 404);
 
-  const existing = await env.DB.prepare(
-    'SELECT COUNT(*) AS c FROM post_images WHERE post_id=?'
-  ).bind(postId).first();
+  // Self-disable: refuse if this specific booking already has an image,
+  // or (when booking_id isn't given) if the post already has any image.
+  const gateSql = bookingId
+    ? 'SELECT COUNT(*) AS c FROM post_images WHERE booking_id=?'
+    : 'SELECT COUNT(*) AS c FROM post_images WHERE post_id=? AND booking_id IS NULL';
+  const gateArg = bookingId || postId;
+  const existing = await env.DB.prepare(gateSql).bind(gateArg).first();
   if ((existing?.c || 0) > 0)
-    return json({ success: false, error: 'Post already has images; use admin API' }, 409);
+    return json({ success: false, error: 'Already has an image for that booking/post; use admin API' }, 409);
 
   const ext  = file.type.split('/')[1].replace('jpeg', 'jpg');
   const hex  = crypto.getRandomValues(new Uint8Array(8));
