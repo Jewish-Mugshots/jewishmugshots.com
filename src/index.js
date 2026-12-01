@@ -4,7 +4,7 @@ import { verifySession, handleAuthAPI, auditLog } from './auth.js';
 import { handlePublicAPI }  from './api/public.js';
 import { handleAdminAPI }   from './api/admin.js';
 import { handleMedia }      from './api/media.js';
-import { handleSeedImages } from './api/seed.js';
+import { handleSeedImages, handleSeedUpload } from './api/seed.js';
 import { getPublicHTML }    from './templates/public.js';
 import { getAdminHTML }     from './templates/admin.js';
 
@@ -63,9 +63,13 @@ export default {
           response = await handleAdminAPI(request, env, session);
         }
 
-      // ── One-shot image seed (key-gated, self-disabling) ────────────────────
+      // ── One-shot image seed (self-disabling) ───────────────────────────────
       } else if (path === '/api/seed/images' && request.method === 'POST') {
         response = await handleSeedImages(request, env);
+
+      // ── Bootstrap single-image upload (one upload per post) ────────────────
+      } else if (path === '/api/seed/upload' && request.method === 'POST') {
+        response = await handleSeedUpload(request, env);
 
       // ── Public API ─────────────────────────────────────────────────────────
       } else if (path.startsWith('/api/')) {
