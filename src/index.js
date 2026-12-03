@@ -86,7 +86,7 @@ export default {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }
         });
 
-      // ── Public site (catch-all) ────────────────────────────────────────────
+      // ── Public site (catch-all — serves SPA for / and /mugshot/:id) ────────
       } else {
         response = new Response(getPublicHTML(), {
           headers: { 'Content-Type': 'text/html; charset=utf-8' }

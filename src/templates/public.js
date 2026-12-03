@@ -382,7 +382,7 @@ function postCard(p) {
   const dateStr = p.latest_booking ? fmtDate(p.latest_booking) : '';
   const charges = (p.charge_preview || '').split(' | ').filter(Boolean).slice(0,2).join(' · ');
 
-  return \`<div class="card" onclick="openPost(\${p.id})">
+  return \`<a class="card" href="/mugshot/\${p.id}" onclick="return openPost(\${p.id}, event)">
     <div class="card-stripe"></div>
     <div class="card-img">
       \${img}
@@ -399,7 +399,7 @@ function postCard(p) {
       </div>
       \${charges ? \`<div class="card-charges">\${esc(charges)}</div>\` : ''}
     </div>
-  </div>\`;
+  </a>\`;
 }
 
 // ── Pagination ────────────────────────────────────────────────────
@@ -420,7 +420,18 @@ function renderPagination({ page, pages, total }) {
 }
 
 // ── Detail modal ──────────────────────────────────────────────────
-async function openPost(id) {
+const DEFAULT_TITLE = document.title;
+async function openPost(id, e) {
+  // Preserve middle-click / cmd-click / ctrl-click — let the browser open in a new tab
+  if (e && (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1)) return true;
+  if (e) e.preventDefault();
+
+  // Push the shareable URL unless we're being called by popstate (no event)
+  if (e) {
+    const target = '/mugshot/' + id;
+    if (location.pathname !== target) history.pushState({ id }, '', target);
+  }
+
   const backdrop = document.getElementById('modal-backdrop');
   backdrop.classList.add('open');
   document.getElementById('modal-title').textContent = 'Loading…';
@@ -429,6 +440,7 @@ async function openPost(id) {
 
   try {
     const { data: p } = await api('/api/posts/' + id);
+    document.title = p.name + ' — ' + DEFAULT_TITLE;
     document.getElementById('modal-title').textContent = p.name;
     document.getElementById('modal-body').innerHTML = renderPostDetail(p);
     // init carousel
@@ -438,6 +450,7 @@ async function openPost(id) {
   } catch {
     document.getElementById('modal-body').innerHTML = '<p style="color:var(--err);text-align:center;padding:2rem">Failed to load record</p>';
   }
+  return false;
 }
 
 function renderPostDetail(p) {
@@ -499,10 +512,39 @@ function updateCarousel() {
 
 function closeModal(e) {
   if (e && e.target !== document.getElementById('modal-backdrop')) return;
+  // If we're on a /mugshot/:id URL, walk back so the URL updates
+  if (/^\\/mugshot\\/\\d+/.test(location.pathname)) {
+    history.back();
+    return;
+  }
+  hideModal();
+}
+function hideModal() {
   document.getElementById('modal-backdrop').classList.remove('open');
   document.body.style.overflow = '';
+  document.title = DEFAULT_TITLE;
 }
 document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+
+// Deep-link + back/forward support
+window.addEventListener('popstate', () => {
+  const m = location.pathname.match(/^\\/mugshot\\/(\\d+)/);
+  if (m) {
+    openPost(parseInt(m[1]));  // no event → no pushState
+  } else {
+    hideModal();
+  }
+});
+// On initial load, if URL is /mugshot/:id, open it after the grid loads
+(function() {
+  const m = location.pathname.match(/^\\/mugshot\\/(\\d+)/);
+  if (m) {
+    // Replace state so back-button lands on "/"
+    history.replaceState({ id: parseInt(m[1]) }, '', location.pathname);
+    // Defer so the grid can load first
+    window.addEventListener('load', () => openPost(parseInt(m[1])));
+  }
+})();
 
 // ── Helpers ───────────────────────────────────────────────────────
 function esc(s) {
