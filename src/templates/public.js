@@ -4,331 +4,510 @@ return `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>JewishMugshots.com — US Criminal Records</title>
-<meta name="description" content="Searchable vlog of Jewish criminal records across the United States, organized by state and county.">
+<title>JewishMugshots — a ledger of U.S. bookings</title>
+<meta name="description" content="A ledger of Jewish persons booked into U.S. jails, compiled from public records.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..900,0..100;1,9..144,300..900,0..100&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0a0a0a;--bg-card:#131313;--bg-el:#1c1c1c;--bg-input:#0f0f0f;
-  --border:#242424;--border-h:#363636;
-  --red:#c41e3a;--red-h:#a0182f;--red-dim:rgba(196,30,58,.12);
-  --gold:#d4a017;--gold-dim:rgba(212,160,23,.12);
-  --text:#f0f0f0;--text2:#9a9a9a;--text3:#555;
-  --ok:#22c55e;--err:#ef4444;--warn:#f59e0b;
-  --r:8px;--rs:4px;--rl:12px;
-  --sh:0 4px 32px rgba(0,0,0,.55);--sh-s:0 2px 8px rgba(0,0,0,.4);
-  --tr:.18s ease;--font:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace;
+  --paper:#E8E4D5;        /* cool linen, the ledger page */
+  --paper-lift:#F2EFE4;   /* lighter linen for the feature entry */
+  --ink:#141418;          /* deep ink, not black */
+  --ink-mute:#4C4C58;     /* muted for secondary prose */
+  --ink-faint:#8A8A96;    /* tertiary */
+  --burgundy:#8B1E2C;     /* record index + charge codes, sparing */
+  --bottle:#2F4538;       /* links, focus rings */
+  --brass:#A69878;        /* hairline rules only */
+  --rule:#C9C2AD;         /* soft divider on paper */
+  --serif:'Fraunces',Charter,'Iowan Old Style','Georgia Pro',Georgia,serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --col:680px;            /* reading column */
+  --rail:92px;            /* left-margin rail for index + date */
 }
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
-a{color:inherit;text-decoration:none}
-img{max-width:100%;display:block}
-button{cursor:pointer;font-family:inherit;border:none;outline:none}
-input,select,textarea{font-family:inherit;outline:none}
 
-/* ── Nav ───────────────────────────────────────────────────────── */
-nav{position:sticky;top:0;z-index:100;background:rgba(10,10,10,.95);backdrop-filter:blur(12px);
-    border-bottom:1px solid var(--border);padding:.85rem 1.5rem;
-    display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
-.nav-logo{font-size:1.1rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:.5rem;white-space:nowrap}
-.nav-logo span{color:var(--gold)}
-.search-wrap{flex:1;min-width:200px;max-width:420px;position:relative}
-.search-wrap svg{position:absolute;left:.75rem;top:50%;transform:translateY(-50%);opacity:.45;pointer-events:none}
-#search-input{width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;
-              padding:.55rem .75rem .55rem 2.25rem;color:var(--text);font-size:.9rem;transition:border var(--tr)}
-#search-input:focus{border-color:var(--red)}
-#search-input::placeholder{color:var(--text3)}
-.nav-links{display:flex;gap:.25rem;margin-left:auto}
-.nav-btn{background:transparent;color:var(--text2);font-size:.85rem;padding:.4rem .75rem;
-         border-radius:var(--rs);transition:all var(--tr)}
-.nav-btn:hover,.nav-btn.active{background:var(--bg-el);color:var(--text)}
+/* ── Reset ───────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:17px;-webkit-text-size-adjust:100%}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--serif);
+  font-variation-settings:"opsz" 14,"SOFT" 30;
+  font-feature-settings:"onum" 1,"liga" 1,"kern" 1;
+  line-height:1.5;
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+img{display:block;max-width:100%}
+a{color:var(--bottle);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:rgba(47,69,56,.35)}
+a:hover{text-decoration-color:var(--bottle)}
+button{cursor:pointer;font:inherit;color:inherit;background:none;border:0;padding:0}
+input,select{font:inherit;color:inherit;background:none;border:0;outline:0}
+::selection{background:var(--burgundy);color:var(--paper)}
+:focus-visible{outline:2px solid var(--bottle);outline-offset:3px;border-radius:1px}
 
-/* ── Hero ──────────────────────────────────────────────────────── */
-.hero{padding:2rem 1.5rem 1rem;border-bottom:1px solid var(--border)}
-.hero h1{font-size:1.6rem;font-weight:700;margin-bottom:.4rem}
-.hero h1 em{color:var(--gold);font-style:normal}
-.hero p{color:var(--text2);font-size:.9rem;max-width:600px}
-.hero-stats{display:flex;gap:1.5rem;margin-top:1rem;flex-wrap:wrap}
-.hstat{display:flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--text2)}
-.hstat strong{color:var(--text);font-variant-numeric:tabular-nums}
+/* ── Page frame ──────────────────────────────────────────── */
+.page{max-width:calc(var(--rail) + var(--col) + 2rem);margin:0 auto;padding:0 1.25rem}
 
-/* ── Filters ───────────────────────────────────────────────────── */
-.filters{display:flex;align-items:center;gap:.6rem;padding:.85rem 1.5rem;
-         border-bottom:1px solid var(--border);flex-wrap:wrap;background:var(--bg-card)}
-.filter-select{background:var(--bg-input);border:1px solid var(--border);border-radius:var(--rs);
-               color:var(--text);font-size:.85rem;padding:.45rem .7rem;transition:border var(--tr);cursor:pointer}
-.filter-select:focus{border-color:var(--red)}
-.filter-select option{background:var(--bg-card)}
-.filter-pill{background:var(--bg-input);border:1px solid var(--border);border-radius:var(--rs);
-             color:var(--text2);font-size:.8rem;padding:.35rem .65rem;white-space:nowrap}
-.sort-wrap{margin-left:auto;display:flex;gap:.5rem;align-items:center}
-#result-count{font-size:.8rem;color:var(--text3);white-space:nowrap}
+/* ── Masthead ────────────────────────────────────────────── */
+.masthead{
+  padding:1.6rem 0 1.1rem;
+  display:flex;align-items:baseline;gap:1.25rem;flex-wrap:wrap;
+  border-bottom:1px solid var(--brass);
+}
+.wordmark{
+  font-family:var(--serif);
+  font-variation-settings:"opsz" 144,"SOFT" 0;
+  font-weight:600;
+  font-size:1.9rem;
+  letter-spacing:-.015em;
+  line-height:1;
+  color:var(--ink);
+}
+.wordmark .dot{color:var(--burgundy)}
+.masthead-rule{flex:1;min-width:20px}
+.search{
+  position:relative;flex:0 1 240px;min-width:180px;
+}
+.search input{
+  width:100%;
+  font-family:var(--serif);
+  font-size:.95rem;
+  padding:.35rem 0 .35rem 1.1rem;
+  border-bottom:1px solid var(--ink);
+  color:var(--ink);
+  font-style:italic;
+}
+.search input::placeholder{color:var(--ink-faint);font-style:italic}
+.search svg{position:absolute;left:0;top:50%;transform:translateY(-50%);stroke:var(--ink-mute)}
 
-/* ── Layout ────────────────────────────────────────────────────── */
-.main-wrap{padding:1.5rem;max-width:1600px;margin:0 auto}
+/* ── Colophon paragraph ───────────────────────────────────── */
+.colophon{
+  padding:1.5rem 0 1.25rem;
+  max-width:calc(var(--col) - 40px);
+  margin-left:var(--rail);
+}
+.colophon p{
+  font-size:1.05rem;
+  line-height:1.55;
+  color:var(--ink);
+}
+.colophon .count{
+  font-variation-settings:"opsz" 144,"SOFT" 0;
+  font-weight:500;
+  color:var(--burgundy);
+}
+.colophon .footnote{
+  margin-top:.5rem;font-size:.84rem;color:var(--ink-mute);font-style:italic;
+}
 
-/* ── Mugshot grid ──────────────────────────────────────────────── */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem}
+/* ── Filter row ───────────────────────────────────────────── */
+.options{
+  margin-left:var(--rail);
+  padding:.5rem 0 1rem;
+  display:flex;gap:1.5rem;align-items:baseline;flex-wrap:wrap;
+  font-family:var(--mono);font-size:.78rem;color:var(--ink-mute);
+  border-bottom:1px dashed var(--rule);
+}
+.options label{display:inline-flex;align-items:baseline;gap:.4rem}
+.options .k{color:var(--ink-faint)}
+.options select{
+  font-family:var(--mono);font-size:.78rem;color:var(--ink);
+  border-bottom:1px solid var(--ink-mute);
+  padding:.05rem .4rem .05rem 0;cursor:pointer;
+}
+.options .result{margin-left:auto;color:var(--ink-faint)}
 
-/* ── Post card ─────────────────────────────────────────────────── */
-.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--rl);
-      overflow:hidden;cursor:pointer;transition:transform var(--tr),box-shadow var(--tr),border-color var(--tr)}
-.card:hover{transform:translateY(-2px);box-shadow:var(--sh);border-color:var(--border-h)}
-.card-stripe{height:3px;background:linear-gradient(90deg,var(--red),var(--gold))}
-.card-img{position:relative;aspect-ratio:3/4;background:var(--bg-el);overflow:hidden}
-.card-img img{width:100%;height:100%;object-fit:cover;object-position:top}
-.card-avatar{width:100%;height:100%;display:flex;align-items:center;justify-content:center;
-             font-size:3rem;font-weight:700;color:var(--text3);letter-spacing:-.05em}
-.card-badges{position:absolute;bottom:.5rem;left:.5rem;right:.5rem;display:flex;gap:.35rem;flex-wrap:wrap}
-.badge{font-size:.7rem;font-weight:600;padding:.2rem .5rem;border-radius:3px;backdrop-filter:blur(8px)}
-.badge-state{background:rgba(0,0,0,.7);color:var(--gold);border:1px solid rgba(212,160,23,.3)}
-.badge-count{background:rgba(196,30,58,.8);color:#fff}
-.card-body{padding:.85rem}
-.card-name{font-size:1rem;font-weight:700;margin-bottom:.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card-meta{font-size:.78rem;color:var(--text2);display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem}
-.card-charges{font-size:.78rem;color:var(--text3);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* ── Feature entry ────────────────────────────────────────── */
+.feature{
+  margin-top:1.75rem;
+  background:var(--paper-lift);
+  padding:1.5rem 0 1.75rem;
+  position:relative;
+}
+.feature::before{
+  content:"";position:absolute;inset:0 -100vw;background:var(--paper-lift);z-index:-1;
+}
+.feature-rail{
+  width:var(--rail);float:left;padding-right:1rem;
+  font-family:var(--mono);font-size:.78rem;line-height:1.5;color:var(--burgundy);
+}
+.feature-rail .idx{display:block;letter-spacing:.02em;font-weight:500}
+.feature-rail .date{display:block;color:var(--ink-mute);margin-top:.2rem}
+.feature-body{margin-left:var(--rail)}
+.feature-photo{
+  float:left;width:260px;margin:.2rem 1.5rem 1rem 0;
+  background:#d0cbbb;aspect-ratio:3/4;
+  box-shadow:0 1px 0 var(--brass),0 0 0 1px var(--brass);
+}
+.feature-photo img{width:100%;height:100%;object-fit:cover;object-position:top}
+.feature-photo .initials{
+  width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  font-size:3.5rem;color:var(--ink-faint);
+  font-variation-settings:"opsz" 144,"SOFT" 0;font-weight:400;
+}
+.feature h2{
+  font-variation-settings:"opsz" 144,"SOFT" 20;
+  font-weight:500;
+  font-size:clamp(2.2rem,5vw,3.4rem);
+  line-height:1.02;
+  letter-spacing:-.02em;
+  margin-bottom:.9rem;
+}
+.feature-prose{
+  font-size:1.08rem;line-height:1.55;max-width:38ch;
+}
+.feature-prose p+p{margin-top:.6rem}
+.feature-more{
+  display:inline-block;margin-top:1rem;font-size:.9rem;
+  font-style:italic;
+}
 
-/* ── Skeleton ──────────────────────────────────────────────────── */
-.skeleton{background:linear-gradient(90deg,var(--bg-el) 25%,var(--border-h) 50%,var(--bg-el) 75%);
-          background-size:200%;animation:shimmer 1.4s infinite;border-radius:4px}
-@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
-.skel-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden}
-.skel-img{aspect-ratio:3/4}
-.skel-body{padding:.85rem}
-.skel-line{height:12px;margin-bottom:.5rem}
-.skel-short{width:60%}
+/* ── Ledger rows ──────────────────────────────────────────── */
+.ledger{margin-top:2rem}
+.entry{
+  display:grid;
+  grid-template-columns:var(--rail) 108px 1fr;
+  grid-template-areas:"rail photo body";
+  gap:0 1.25rem;
+  padding:1.25rem 0;
+  border-bottom:1px solid var(--rule);
+  position:relative;
+  text-decoration:none;color:inherit;
+}
+.entry:hover .entry-name{text-decoration-color:var(--ink)}
+.entry:hover .entry-photo{box-shadow:0 1px 0 var(--ink),0 0 0 1px var(--ink)}
+.entry-rail{grid-area:rail;font-family:var(--mono);font-size:.76rem;line-height:1.5;padding-top:.1rem}
+.entry-rail .idx{color:var(--burgundy);font-weight:500;letter-spacing:.02em}
+.entry-rail .date{color:var(--ink-mute);display:block;margin-top:.15rem}
+.entry-photo{
+  grid-area:photo;
+  width:108px;aspect-ratio:3/4;
+  background:#d0cbbb;overflow:hidden;
+  box-shadow:0 1px 0 var(--brass),0 0 0 1px var(--brass);
+  transition:box-shadow .15s ease;
+}
+.entry-photo img{width:100%;height:100%;object-fit:cover;object-position:top}
+.entry-photo .initials{
+  width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  font-size:1.75rem;color:var(--ink-faint);
+  font-variation-settings:"opsz" 144,"SOFT" 0;
+}
+.entry-body{grid-area:body;min-width:0}
+.entry-name{
+  display:inline;
+  font-variation-settings:"opsz" 72,"SOFT" 40;
+  font-weight:500;
+  font-size:1.5rem;line-height:1.15;
+  letter-spacing:-.01em;
+  text-decoration:underline;text-decoration-thickness:1px;
+  text-underline-offset:4px;text-decoration-color:transparent;
+  transition:text-decoration-color .15s ease;
+}
+.entry-where{
+  margin-top:.15rem;
+  font-size:.95rem;color:var(--ink-mute);
+  font-style:italic;
+}
+.entry-charges{
+  margin-top:.5rem;font-size:.92rem;color:var(--ink);line-height:1.45;
+  max-width:52ch;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.entry-count{
+  display:inline-block;margin-left:.5rem;
+  font-family:var(--mono);font-size:.7rem;color:var(--burgundy);
+  vertical-align:.25em;
+}
 
-/* ── Empty state ───────────────────────────────────────────────── */
-.empty{grid-column:1/-1;text-align:center;padding:4rem 1rem;color:var(--text2)}
-.empty svg{opacity:.2;margin:0 auto 1rem}
-.empty p{font-size:1rem}
+/* ── Empty / skeleton ─────────────────────────────────────── */
+.empty{
+  margin-left:var(--rail);padding:3rem 0;color:var(--ink-mute);
+  font-style:italic;font-size:1.05rem;max-width:40ch;
+}
+.skel{
+  display:grid;grid-template-columns:var(--rail) 108px 1fr;gap:0 1.25rem;
+  padding:1.25rem 0;border-bottom:1px solid var(--rule);
+}
+.skel-bar{background:var(--rule);height:.9em;border-radius:1px;opacity:.6}
+.skel-photo{width:108px;aspect-ratio:3/4;background:var(--rule);opacity:.5}
 
-/* ── Pagination ────────────────────────────────────────────────── */
-.pagination{display:flex;justify-content:center;align-items:center;gap:.5rem;margin-top:2rem;padding-bottom:2rem;flex-wrap:wrap}
-.pg-btn{background:var(--bg-card);border:1px solid var(--border);color:var(--text2);
-        font-size:.85rem;padding:.45rem .9rem;border-radius:var(--rs);transition:all var(--tr)}
-.pg-btn:hover:not(:disabled){background:var(--bg-el);color:var(--text);border-color:var(--border-h)}
-.pg-btn:disabled{opacity:.35;cursor:not-allowed}
-.pg-btn.active{background:var(--red-dim);border-color:var(--red);color:var(--text)}
-.pg-info{font-size:.82rem;color:var(--text3);padding:0 .5rem}
+/* ── Pagination ───────────────────────────────────────────── */
+.pager{
+  margin:2rem 0 3rem;padding-left:var(--rail);
+  display:flex;gap:1.5rem;align-items:baseline;
+  font-family:var(--serif);font-style:italic;
+}
+.pager button{
+  color:var(--bottle);text-decoration:underline;text-decoration-thickness:1px;
+  text-underline-offset:3px;text-decoration-color:rgba(47,69,56,.35);
+  font-size:1rem;
+}
+.pager button:hover{text-decoration-color:var(--bottle)}
+.pager button:disabled{color:var(--ink-faint);text-decoration:none;cursor:default}
+.pager .ix{font-family:var(--mono);font-style:normal;font-size:.78rem;color:var(--ink-mute);margin-left:auto}
 
-/* ── Detail modal ──────────────────────────────────────────────── */
-.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;
-                display:flex;align-items:center;justify-content:center;padding:1rem;
-                opacity:0;pointer-events:none;transition:opacity var(--tr)}
-.modal-backdrop.open{opacity:1;pointer-events:all}
-.modal{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--rl);
-       max-width:720px;width:100%;max-height:90vh;overflow-y:auto;
-       transform:translateY(12px);transition:transform var(--tr)}
-.modal-backdrop.open .modal{transform:translateY(0)}
-.modal-head{position:sticky;top:0;background:var(--bg-card);border-bottom:1px solid var(--border);
-            padding:1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;z-index:1}
-.modal-head h2{font-size:1.1rem;font-weight:700}
-.modal-close{background:var(--bg-el);border:1px solid var(--border);color:var(--text2);
-             width:32px;height:32px;border-radius:var(--rs);display:flex;align-items:center;justify-content:center;
-             font-size:1.1rem;transition:all var(--tr)}
-.modal-close:hover{background:var(--err);border-color:var(--err);color:#fff}
-.modal-body{padding:1.25rem}
+/* ── Dossier (modal) ──────────────────────────────────────── */
+.dossier-bg{
+  position:fixed;inset:0;background:rgba(20,20,24,.55);
+  z-index:200;opacity:0;pointer-events:none;transition:opacity .2s ease;
+  display:flex;justify-content:flex-end;
+}
+.dossier-bg.open{opacity:1;pointer-events:all}
+.dossier{
+  background:var(--paper);
+  width:min(640px,100%);height:100%;
+  overflow-y:auto;
+  transform:translateX(24px);transition:transform .22s ease;
+  padding:1.5rem 1.75rem 3rem;
+  border-left:1px solid var(--brass);
+}
+.dossier-bg.open .dossier{transform:translateX(0)}
+.dossier-head{
+  display:flex;justify-content:space-between;align-items:baseline;gap:1rem;
+  border-bottom:1px solid var(--brass);padding-bottom:.9rem;margin-bottom:1.25rem;
+}
+.dossier-head .idx{font-family:var(--mono);font-size:.78rem;color:var(--burgundy);letter-spacing:.02em}
+.dossier-close{
+  font-family:var(--serif);font-style:italic;font-size:.95rem;color:var(--bottle);
+  text-decoration:underline;text-decoration-color:rgba(47,69,56,.35);
+}
+.dossier h1{
+  font-variation-settings:"opsz" 144,"SOFT" 20;
+  font-weight:500;font-size:2.4rem;line-height:1.05;letter-spacing:-.015em;
+  margin-bottom:.4rem;
+}
+.dossier .subtitle{color:var(--ink-mute);font-style:italic;font-size:1rem;margin-bottom:1.25rem}
+.dossier .photo{
+  width:260px;aspect-ratio:3/4;float:right;margin:0 0 1rem 1.25rem;
+  background:#d0cbbb;position:relative;
+  box-shadow:0 1px 0 var(--brass),0 0 0 1px var(--brass);
+}
+.dossier .photo img{width:100%;height:100%;object-fit:cover;object-position:top}
+.dossier .photo .counter{
+  position:absolute;top:.4rem;right:.4rem;
+  font-family:var(--mono);font-size:.68rem;color:var(--paper);
+  background:rgba(20,20,24,.7);padding:.1rem .4rem;
+}
+.dossier .photo-nav{position:absolute;bottom:.4rem;right:.4rem;display:flex;gap:.3rem}
+.dossier .photo-nav button{
+  width:24px;height:24px;background:rgba(20,20,24,.7);color:var(--paper);
+  font-size:.85rem;display:flex;align-items:center;justify-content:center;
+}
+.dossier .vitals{
+  font-family:var(--mono);font-size:.78rem;
+  display:flex;flex-wrap:wrap;gap:.1rem 1.25rem;
+  padding:.5rem 0;border-top:1px dashed var(--rule);border-bottom:1px dashed var(--rule);
+  margin-bottom:1.25rem;color:var(--ink-mute);
+}
+.dossier .vitals b{color:var(--ink);font-weight:500}
+.dossier .section-head{
+  font-family:var(--serif);font-style:italic;font-size:1.05rem;color:var(--ink);
+  margin:1.5rem 0 .5rem;
+}
+.booking{
+  padding:.9rem 0;border-bottom:1px solid var(--rule);
+}
+.booking:last-child{border-bottom:none}
+.booking-meta{
+  display:flex;gap:1.25rem;flex-wrap:wrap;align-items:baseline;
+  font-family:var(--mono);font-size:.78rem;color:var(--ink-mute);margin-bottom:.5rem;
+}
+.booking-meta .ref{color:var(--burgundy)}
+.booking-meta .dt{color:var(--ink)}
+.charge{display:flex;gap:.75rem;padding:.3rem 0;align-items:baseline}
+.charge-code{
+  font-family:var(--mono);font-size:.72rem;color:var(--burgundy);
+  min-width:88px;flex-shrink:0;
+}
+.charge-desc{font-size:.95rem;line-height:1.4}
+.source{
+  display:inline-block;margin-top:1.5rem;font-style:italic;font-size:.9rem;
+}
 
-/* ── Post images carousel ──────────────────────────────────────── */
-.carousel{position:relative;aspect-ratio:3/4;max-height:380px;background:var(--bg-el);border-radius:var(--rs);overflow:hidden;margin-bottom:1.25rem}
-.carousel img{width:100%;height:100%;object-fit:cover;object-position:top}
-.carousel-nav{position:absolute;bottom:.75rem;right:.75rem;display:flex;gap:.35rem}
-.c-nav-btn{background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.1);color:#fff;
-           padding:.3rem .6rem;font-size:.8rem;border-radius:var(--rs);backdrop-filter:blur(6px)}
-.c-counter{position:absolute;top:.6rem;right:.6rem;background:rgba(0,0,0,.7);
-           color:#fff;font-size:.75rem;padding:.2rem .5rem;border-radius:3px;backdrop-filter:blur(6px)}
+/* ── Footer ───────────────────────────────────────────────── */
+footer{
+  margin-top:3rem;padding:1.5rem 0 2.5rem;border-top:1px solid var(--brass);
+  font-size:.82rem;color:var(--ink-mute);line-height:1.6;
+}
+footer p{max-width:60ch}
+footer a{color:var(--bottle)}
 
-/* ── Post detail layout ────────────────────────────────────────── */
-.post-info-row{display:flex;gap:1.5rem;flex-wrap:wrap;margin-bottom:1.25rem}
-.info-pill{display:flex;flex-direction:column;gap:.15rem}
-.info-pill .label{font-size:.72rem;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
-.info-pill .value{font-size:.92rem;font-weight:600}
-.section-title{font-size:.72rem;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;
-               margin-bottom:.75rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
-.booking-block{background:var(--bg-el);border:1px solid var(--border);border-radius:var(--rs);
-               padding:.85rem 1rem;margin-bottom:.75rem}
-.booking-header{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-bottom:.6rem}
-.booking-ref{font-family:var(--mono);font-size:.82rem;color:var(--gold)}
-.booking-date{font-size:.82rem;color:var(--text2)}
-.booking-age{font-size:.78rem;color:var(--text3);margin-left:auto}
-.charge-row{display:flex;gap:.6rem;align-items:flex-start;padding:.35rem 0;
-            border-bottom:1px solid var(--border);font-size:.82rem}
-.charge-row:last-child{border-bottom:none}
-.charge-code{font-family:var(--mono);font-size:.75rem;color:var(--red);white-space:nowrap;min-width:90px}
-.charge-desc{color:var(--text);line-height:1.4}
-.source-link{display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;color:var(--text2);
-             background:var(--bg-el);border:1px solid var(--border);padding:.35rem .75rem;
-             border-radius:var(--rs);margin-top:.85rem;transition:border-color var(--tr)}
-.source-link:hover{border-color:var(--border-h);color:var(--text)}
-
-/* ── Scroll to top ─────────────────────────────────────────────── */
-#scroll-top{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--red);color:#fff;
-            width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-            box-shadow:var(--sh-s);opacity:0;pointer-events:none;transition:opacity var(--tr);z-index:50}
-#scroll-top.vis{opacity:1;pointer-events:all}
-
-/* ── Toast ─────────────────────────────────────────────────────── */
-#toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%) translateY(8px);
-       background:var(--bg-el);border:1px solid var(--border);color:var(--text);
-       font-size:.85rem;padding:.6rem 1.2rem;border-radius:var(--rs);box-shadow:var(--sh);
-       opacity:0;pointer-events:none;transition:all .2s;z-index:999;max-width:320px;text-align:center}
+/* ── Toast ───────────────────────────────────────────────── */
+#toast{
+  position:fixed;bottom:1.25rem;left:50%;transform:translateX(-50%) translateY(6px);
+  background:var(--ink);color:var(--paper);font-size:.85rem;padding:.55rem 1rem;
+  font-style:italic;opacity:0;pointer-events:none;transition:all .18s ease;z-index:999;
+}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-/* ── Footer ────────────────────────────────────────────────────── */
-footer{border-top:1px solid var(--border);padding:1.5rem;text-align:center;color:var(--text3);font-size:.8rem}
-footer a{color:var(--text2)}footer a:hover{color:var(--text)}
+/* ── Scroll-to-top ───────────────────────────────────────── */
+#top{
+  position:fixed;bottom:1.25rem;right:1.25rem;width:36px;height:36px;
+  background:var(--ink);color:var(--paper);
+  font-size:1rem;display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:50;
+}
+#top.vis{opacity:1;pointer-events:all}
 
-@media(max-width:600px){
-  nav{padding:.7rem 1rem}
-  .hero{padding:1.25rem 1rem .75rem}
-  .filters{padding:.6rem 1rem}
-  .main-wrap{padding:1rem}
-  .grid{grid-template-columns:repeat(2,1fr);gap:.75rem}
+/* ── Mobile ──────────────────────────────────────────────── */
+@media(max-width:720px){
+  :root{--rail:0px}
+  html{font-size:16px}
+  .page{padding:0 1rem}
+  .colophon,.options,.pager,.empty{margin-left:0}
+  .feature-rail{float:none;width:auto;display:flex;gap:1rem;padding:0 0 .5rem;}
+  .feature-body{margin-left:0}
+  .feature-photo{float:none;width:100%;max-width:300px;margin:0 0 1rem}
+  .entry{
+    grid-template-columns:88px 1fr;
+    grid-template-areas:"photo body" "rail rail";
+  }
+  .entry-rail{padding-top:.75rem;display:flex;gap:1rem}
+  .entry-photo{width:88px}
+  .entry-name{font-size:1.25rem}
+  .dossier{padding:1.25rem 1.1rem 2.5rem}
+  .dossier .photo{float:none;width:100%;max-width:280px;margin:0 auto 1rem;display:block}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important}
 }
 </style>
 </head>
 <body>
 
-<nav>
-  <div class="nav-logo">Jewish<span>Mugshots</span>.com</div>
-  <div class="search-wrap">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-    <input id="search-input" type="text" placeholder="Search by name…" autocomplete="off">
-  </div>
-  <div class="nav-links">
-    <button class="nav-btn active" onclick="setView('all')">All</button>
-    <button class="nav-btn" onclick="setView('browse')">By State</button>
-  </div>
-</nav>
-
-<div class="hero">
-  <h1>US Jewish Mugshot <em>Vlog</em></h1>
-  <p>Searchable database of booking records organized by state and county. All data sourced from public records.</p>
-  <div class="hero-stats">
-    <div class="hstat"><strong id="stat-total">—</strong> total records</div>
-    <div class="hstat"><strong id="stat-states">—</strong> states</div>
-    <div class="hstat"><strong id="stat-recent">—</strong> added this week</div>
-  </div>
-</div>
-
-<div class="filters">
-  <select class="filter-select" id="f-state" onchange="onStateChange()">
-    <option value="">All States</option>
-  </select>
-  <select class="filter-select" id="f-county" onchange="loadPosts(1)">
-    <option value="">All Counties</option>
-  </select>
-  <div class="sort-wrap">
-    <select class="filter-select" id="f-sort" onchange="loadPosts(1)">
-      <option value="created_at">Newest</option>
-      <option value="booking_date">Latest Booking</option>
-      <option value="name">Name A-Z</option>
-    </select>
-    <span id="result-count"></span>
-  </div>
-</div>
-
-<div class="main-wrap">
-  <div class="grid" id="grid"></div>
-  <div class="pagination" id="pagination"></div>
-</div>
-
-<!-- Detail modal -->
-<div class="modal-backdrop" id="modal-backdrop" onclick="closeModal(event)">
-  <div class="modal" id="modal">
-    <div class="modal-head">
-      <h2 id="modal-title">Loading…</h2>
-      <button class="modal-close" onclick="closeModal()">✕</button>
+<div class="page">
+  <header class="masthead">
+    <h1 class="wordmark">Jewishmugshots<span class="dot">.</span></h1>
+    <div class="masthead-rule"></div>
+    <div class="search">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input id="q" type="text" placeholder="search a name…" autocomplete="off">
     </div>
-    <div class="modal-body" id="modal-body"></div>
+  </header>
+
+  <section class="colophon">
+    <p>A ledger of <span class="count" id="count">—</span> persons of the Jewish community booked into United States jails, compiled from public records. <span id="recency"></span></p>
+    <p class="footnote">An arrest is not a conviction. All individuals named are presumed innocent unless proven guilty in a court of law.</p>
+  </section>
+
+  <div class="options">
+    <label><span class="k">jurisdiction:</span>
+      <select id="f-state" onchange="onStateChange()"><option value="">all</option></select>
+    </label>
+    <label><span class="k">county:</span>
+      <select id="f-county" onchange="loadPosts(1)"><option value="">all</option></select>
+    </label>
+    <label><span class="k">order:</span>
+      <select id="f-sort" onchange="loadPosts(1)">
+        <option value="created_at">newest filed</option>
+        <option value="booking_date">booking date</option>
+        <option value="name">name</option>
+      </select>
+    </label>
+    <span class="result" id="result-count"></span>
   </div>
+
+  <main>
+    <div id="feature-mount"></div>
+    <div class="ledger" id="ledger"></div>
+    <div class="pager" id="pager"></div>
+  </main>
+
+  <footer>
+    <p>All booking information is drawn from public records published by county and municipal authorities. To request a record be reviewed or removed, see our <a href="mailto:removal@jewishmugshots.com">removal policy</a>. &nbsp;·&nbsp; <a href="/admin">Staff</a></p>
+  </footer>
 </div>
 
-<button id="scroll-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
-<div id="toast"></div>
+<!-- Dossier overlay -->
+<div class="dossier-bg" id="dossier-bg" onclick="closeDossier(event)">
+  <aside class="dossier" id="dossier" onclick="event.stopPropagation()">
+    <div class="dossier-head">
+      <span class="idx" id="dossier-idx">R·—</span>
+      <button class="dossier-close" onclick="closeDossier()">close dossier</button>
+    </div>
+    <div id="dossier-body"><p style="color:var(--ink-mute);font-style:italic">Loading…</p></div>
+  </aside>
+</div>
 
-<footer>
-  <p>© 2024 JewishMugshots.com · All booking records sourced from public databases ·
-  <a href="/admin">Admin</a></p>
-</footer>
+<button id="top" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">↑</button>
+<div id="toast"></div>
 
 <script>
 let currentPage = 1;
 let currentImages = [];
 let currentImgIdx = 0;
+const DEFAULT_TITLE = document.title;
 
-// ── Boot ──────────────────────────────────────────────────────────
+/* ── Boot ────────────────────────────────────────────────── */
 (async () => {
   await Promise.all([loadStats(), loadStates()]);
   await loadPosts(1);
   window.addEventListener('scroll', () => {
-    document.getElementById('scroll-top').classList.toggle('vis', window.scrollY > 400);
+    document.getElementById('top').classList.toggle('vis', window.scrollY > 500);
   });
   let debounce;
-  document.getElementById('search-input').addEventListener('input', () => {
+  document.getElementById('q').addEventListener('input', () => {
     clearTimeout(debounce);
-    debounce = setTimeout(() => loadPosts(1), 350);
+    debounce = setTimeout(() => loadPosts(1), 320);
   });
 })();
 
-// ── API helpers ───────────────────────────────────────────────────
-async function api(path) {
+async function api(path){
   const r = await fetch(path);
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }
 
-// ── Stats ─────────────────────────────────────────────────────────
-async function loadStats() {
-  try {
-    const { data } = await api('/api/stats');
-    document.getElementById('stat-total').textContent  = data.total.toLocaleString();
-    document.getElementById('stat-states').textContent = data.states;
-    document.getElementById('stat-recent').textContent = data.recent_7d;
-  } catch {}
+/* ── Colophon numbers ────────────────────────────────────── */
+async function loadStats(){
+  try{
+    const {data} = await api('/api/stats');
+    document.getElementById('count').textContent = numWord(data.total);
+    const rec = data.recent_7d;
+    const recency = rec > 0
+      ? \`Added in the past seven days: \${rec}.\`
+      : \`No new filings in the past seven days.\`;
+    document.getElementById('recency').textContent = recency;
+  }catch{}
 }
 
-// ── States dropdown ───────────────────────────────────────────────
-async function loadStates() {
-  try {
-    const { data } = await api('/api/states');
+async function loadStates(){
+  try{
+    const {data} = await api('/api/states');
     const sel = document.getElementById('f-state');
     data.forEach(s => {
       const o = document.createElement('option');
-      o.value = s.state; o.textContent = s.state + ' (' + s.total + ')';
+      o.value = s.state; o.textContent = \`\${s.state} (\${s.total})\`;
       sel.appendChild(o);
     });
-  } catch {}
+  }catch{}
 }
 
-async function onStateChange() {
+async function onStateChange(){
   const state = document.getElementById('f-state').value;
   const sel = document.getElementById('f-county');
-  sel.innerHTML = '<option value="">All Counties</option>';
-  if (state) {
-    try {
-      const { data } = await api('/api/counties?state=' + encodeURIComponent(state));
+  sel.innerHTML = '<option value="">all</option>';
+  if (state){
+    try{
+      const {data} = await api('/api/counties?state=' + encodeURIComponent(state));
       data.forEach(c => {
         const o = document.createElement('option');
-        o.value = c.county; o.textContent = c.county + ' (' + c.total + ')';
+        o.value = c.county; o.textContent = \`\${c.county} (\${c.total})\`;
         sel.appendChild(o);
       });
-    } catch {}
+    }catch{}
   }
   loadPosts(1);
 }
 
-// ── Posts grid ────────────────────────────────────────────────────
-function setView(v) {
-  document.querySelectorAll('.nav-btn').forEach((b,i)=>b.classList.toggle('active',i===(v==='all'?0:1)));
-  loadPosts(1);
-}
-
-async function loadPosts(page) {
+/* ── Posts ───────────────────────────────────────────────── */
+async function loadPosts(page){
   currentPage = page;
-  const q      = document.getElementById('search-input').value.trim();
+  const q      = document.getElementById('q').value.trim();
   const state  = document.getElementById('f-state').value;
   const county = document.getElementById('f-county').value;
   const sort   = document.getElementById('f-sort').value;
@@ -338,223 +517,275 @@ async function loadPosts(page) {
   if (state)  params.set('state', state);
   if (county) params.set('county', county);
 
-  const grid = document.getElementById('grid');
-  grid.innerHTML = Array(8).fill(skelCard()).join('');
+  const feature = document.getElementById('feature-mount');
+  const ledger  = document.getElementById('ledger');
+  feature.innerHTML = '';
+  ledger.innerHTML  = skeletonRows(5);
 
-  try {
-    const { data } = await api('/api/posts?' + params);
-    const { posts, pagination } = data;
-    document.getElementById('result-count').textContent = pagination.total.toLocaleString() + ' records';
+  try{
+    const {data} = await api('/api/posts?' + params);
+    const {posts, pagination} = data;
+    document.getElementById('result-count').textContent =
+      pagination.total === 0 ? '' : \`\${pagination.total.toLocaleString()} on file\`;
 
-    if (!posts.length) {
-      grid.innerHTML = \`<div class="empty">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <p>No records found</p></div>\`;
+    if (!posts.length){
+      ledger.innerHTML = '<div class="empty">No filings match these criteria. Try relaxing the jurisdiction or search terms.</div>';
     } else {
-      grid.innerHTML = posts.map(postCard).join('');
+      // Feature = first entry only on page 1 with no search/filter narrowing
+      const unfiltered = !q && !state && !county && sort === 'created_at' && page === 1;
+      if (unfiltered && posts.length){
+        feature.innerHTML = renderFeature(posts[0], pagination.total);
+        ledger.innerHTML  = posts.slice(1).map(p => renderEntry(p, pagination.total)).join('');
+      } else {
+        ledger.innerHTML  = posts.map(p => renderEntry(p, pagination.total)).join('');
+      }
     }
-    renderPagination(pagination);
-  } catch (e) {
-    grid.innerHTML = '<div class="empty"><p>Error loading records</p></div>';
+    renderPager(pagination);
+  }catch(e){
+    ledger.innerHTML = '<div class="empty">The ledger failed to load. Please try again.</div>';
   }
 }
 
-function skelCard() {
-  return \`<div class="skel-card">
-    <div class="skeleton skel-img"></div>
-    <div class="skel-body">
-      <div class="skeleton skel-line" style="width:75%"></div>
-      <div class="skeleton skel-line skel-short"></div>
-      <div class="skeleton skel-line" style="width:90%"></div>
+function skeletonRows(n){
+  let s = '';
+  for (let i=0;i<n;i++) s += \`<div class="skel">
+    <div></div>
+    <div class="skel-photo"></div>
+    <div>
+      <div class="skel-bar" style="width:40%;height:1.25em;margin-bottom:.5rem"></div>
+      <div class="skel-bar" style="width:55%;margin-bottom:.4rem"></div>
+      <div class="skel-bar" style="width:80%"></div>
     </div>
   </div>\`;
+  return s;
 }
 
-function initials(name) {
-  return (name || '?').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+function initials(name){
+  return (name || '?').split(/\\s+/).map(w => w[0]).filter(Boolean).join('').slice(0,2).toUpperCase();
 }
 
-function postCard(p) {
+function renderFeature(p, total){
+  const rank = recordIndex(p.id, total);
   const img = p.cover_image
-    ? \`<img src="/media/\${encodeURIComponent(p.cover_image)}" alt="\${esc(p.name)}" loading="lazy">\`
-    : \`<div class="card-avatar">\${initials(p.name)}</div>\`;
-  const bookingLabel = p.booking_count > 1 ? \`\${p.booking_count} bookings\` : '1 booking';
-  const dateStr = p.latest_booking ? fmtDate(p.latest_booking) : '';
-  const charges = (p.charge_preview || '').split(' | ').filter(Boolean).slice(0,2).join(' · ');
+    ? \`<img src="/media/\${encodeURIComponent(p.cover_image)}" alt="Booking photograph of \${esc(p.name)}" loading="eager">\`
+    : \`<div class="initials">\${initials(p.name)}</div>\`;
+  const prose = featureProse(p);
+  return \`<a href="/mugshot/\${p.id}" onclick="return openPost(\${p.id}, event)" style="color:inherit;text-decoration:none;display:block">
+    <article class="feature">
+      <aside class="feature-rail">
+        <span class="idx">R·\${rank}</span>
+        <span class="date">\${p.latest_booking ? fmtShort(p.latest_booking) : fmtShort(p.created_at)}</span>
+      </aside>
+      <div class="feature-body">
+        <figure class="feature-photo">\${img}</figure>
+        <h2>\${esc(p.name)}</h2>
+        <div class="feature-prose">\${prose}</div>
+        <span class="feature-more">Read the dossier →</span>
+      </div>
+    </article>
+  </a>\`;
+}
 
-  return \`<a class="card" href="/mugshot/\${p.id}" onclick="return openPost(\${p.id}, event)">
-    <div class="card-stripe"></div>
-    <div class="card-img">
-      \${img}
-      <div class="card-badges">
-        <span class="badge badge-state">\${p.state}</span>
-        \${p.booking_count > 1 ? \`<span class="badge badge-count">\${bookingLabel}</span>\` : ''}
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="card-name">\${esc(p.name)}</div>
-      <div class="card-meta">
-        <span>📍 \${p.county}, \${p.state}</span>
-        \${dateStr ? \`<span>📅 \${dateStr}</span>\` : ''}
-      </div>
-      \${charges ? \`<div class="card-charges">\${esc(charges)}</div>\` : ''}
+function renderEntry(p, total){
+  const rank = recordIndex(p.id, total);
+  const img = p.cover_image
+    ? \`<img src="/media/\${encodeURIComponent(p.cover_image)}" alt="Booking photograph of \${esc(p.name)}" loading="lazy">\`
+    : \`<div class="initials">\${initials(p.name)}</div>\`;
+  const where = \`\${esc(p.county)} County, \${esc(p.state)}\`;
+  const dt = p.latest_booking ? fmtLong(p.latest_booking) : '';
+  const bookingNote = p.booking_count > 1 ? \`<span class="entry-count">\${p.booking_count}×</span>\` : '';
+  const chargesStr = (p.charge_preview || '').split(' | ').filter(Boolean).join('; ');
+  return \`<a class="entry" href="/mugshot/\${p.id}" onclick="return openPost(\${p.id}, event)">
+    <aside class="entry-rail">
+      <span class="idx">R·\${rank}</span>
+      <span class="date">\${p.latest_booking ? fmtShort(p.latest_booking) : fmtShort(p.created_at)}</span>
+    </aside>
+    <figure class="entry-photo">\${img}</figure>
+    <div class="entry-body">
+      <span class="entry-name">\${esc(p.name)}</span>\${bookingNote}
+      <div class="entry-where">\${where}\${dt ? \`, booked \${dt}\` : ''}</div>
+      \${chargesStr ? \`<div class="entry-charges">\${esc(chargesStr)}.</div>\` : ''}
     </div>
   </a>\`;
 }
 
-// ── Pagination ────────────────────────────────────────────────────
-function renderPagination({ page, pages, total }) {
-  const pg = document.getElementById('pagination');
-  if (pages <= 1) { pg.innerHTML = ''; return; }
-  const start = Math.max(1, page - 2);
-  const end   = Math.min(pages, page + 2);
-  let html = \`<button class="pg-btn" onclick="loadPosts(\${page-1})" \${page<=1?'disabled':''}>← Prev</button>\`;
-  if (start > 1) html += '<span class="pg-info">…</span>';
-  for (let i = start; i <= end; i++) {
-    html += \`<button class="pg-btn \${i===page?'active':''}" onclick="loadPosts(\${i})">\${i}</button>\`;
+function featureProse(p){
+  const pieces = [];
+  const where = \`Booked in \${esc(p.county)} County, \${esc(p.state)}\`;
+  const when  = p.latest_booking ? \` on \${fmtLong(p.latest_booking)}\` : '';
+  const vitals = [];
+  if (p.height) vitals.push(esc(p.height));
+  if (p.weight) vitals.push(esc(p.weight));
+  const vitalsStr = vitals.length ? vitals.join(', ') + '. ' : '';
+  pieces.push(\`<p>\${vitalsStr}\${where}\${when}.</p>\`);
+
+  const charges = (p.charge_preview || '').split(' | ').filter(Boolean);
+  if (charges.length){
+    const list = charges.length === 1
+      ? esc(charges[0].toLowerCase())
+      : charges.slice(0,-1).map(c => esc(c.toLowerCase())).join(', ') + ', and ' + esc(charges[charges.length-1].toLowerCase());
+    pieces.push(\`<p>Charged with \${list}.</p>\`);
   }
-  if (end < pages) html += '<span class="pg-info">…</span>';
-  html += \`<button class="pg-btn" onclick="loadPosts(\${page+1})" \${page>=pages?'disabled':''}>Next →</button>\`;
-  html += \`<span class="pg-info">Page \${page} of \${pages}</span>\`;
-  pg.innerHTML = html;
+  return pieces.join('');
 }
 
-// ── Detail modal ──────────────────────────────────────────────────
-const DEFAULT_TITLE = document.title;
-async function openPost(id, e) {
-  // Preserve middle-click / cmd-click / ctrl-click — let the browser open in a new tab
+/* Index numbers run newest-first: newest post has highest R number */
+function recordIndex(id, total){
+  // We don't have global rank from the API; use the post id as a stable monotone
+  // (ids are issued in insertion order). Pad to three digits.
+  return String(id).padStart(3,'0');
+}
+
+/* ── Pager ───────────────────────────────────────────────── */
+function renderPager({page, pages, total}){
+  const pg = document.getElementById('pager');
+  if (pages <= 1){ pg.innerHTML = ''; return; }
+  pg.innerHTML = \`
+    <button onclick="loadPosts(\${page-1})" \${page<=1?'disabled':''}>← Earlier entries</button>
+    <button onclick="loadPosts(\${page+1})" \${page>=pages?'disabled':''}>Older entries →</button>
+    <span class="ix">p. \${page} / \${pages}</span>
+  \`;
+}
+
+/* ── Dossier (detail) ────────────────────────────────────── */
+async function openPost(id, e){
   if (e && (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1)) return true;
   if (e) e.preventDefault();
 
-  // Push the shareable URL unless we're being called by popstate (no event)
-  if (e) {
+  if (e){
     const target = '/mugshot/' + id;
-    if (location.pathname !== target) history.pushState({ id }, '', target);
+    if (location.pathname !== target) history.pushState({id}, '', target);
   }
 
-  const backdrop = document.getElementById('modal-backdrop');
-  backdrop.classList.add('open');
-  document.getElementById('modal-title').textContent = 'Loading…';
-  document.getElementById('modal-body').innerHTML = '<p style="color:var(--text2);text-align:center;padding:2rem">Loading…</p>';
+  const bg = document.getElementById('dossier-bg');
+  bg.classList.add('open');
   document.body.style.overflow = 'hidden';
+  document.getElementById('dossier-idx').textContent = 'R·' + String(id).padStart(3,'0');
+  document.getElementById('dossier-body').innerHTML = '<p style="color:var(--ink-mute);font-style:italic">Loading…</p>';
 
-  try {
-    const { data: p } = await api('/api/posts/' + id);
+  try{
+    const {data: p} = await api('/api/posts/' + id);
     document.title = p.name + ' — ' + DEFAULT_TITLE;
-    document.getElementById('modal-title').textContent = p.name;
-    document.getElementById('modal-body').innerHTML = renderPostDetail(p);
-    // init carousel
+    document.getElementById('dossier-body').innerHTML = renderDossier(p);
     currentImages = p.images || [];
     currentImgIdx = 0;
     updateCarousel();
-  } catch {
-    document.getElementById('modal-body').innerHTML = '<p style="color:var(--err);text-align:center;padding:2rem">Failed to load record</p>';
+  }catch{
+    document.getElementById('dossier-body').innerHTML = '<p style="color:var(--burgundy);font-style:italic">Failed to load the record.</p>';
   }
   return false;
 }
 
-function renderPostDetail(p) {
+function renderDossier(p){
   const hasImages = p.images?.length > 0;
-  const carouselHTML = hasImages ? \`
-    <div class="carousel">
-      <img id="carousel-img" src="/media/\${encodeURIComponent(p.images[0].image_key)}" alt="">
-      <span class="c-counter" id="carousel-counter">\${p.images.length > 1 ? '1 / ' + p.images.length : ''}</span>
-      \${p.images.length > 1 ? \`<div class="carousel-nav">
-        <button class="c-nav-btn" onclick="prevImg(event)">◀</button>
-        <button class="c-nav-btn" onclick="nextImg(event)">▶</button>
-      </div>\` : ''}
-    </div>\` : '';
+  const photo = hasImages ? \`
+    <figure class="photo">
+      <img id="d-img" src="/media/\${encodeURIComponent(p.images[0].image_key)}" alt="Booking photograph of \${esc(p.name)}">
+      \${p.images.length > 1 ? \`<span class="counter" id="d-counter">1 / \${p.images.length}</span>
+        <div class="photo-nav">
+          <button onclick="prevImg(event)" aria-label="Previous photo">‹</button>
+          <button onclick="nextImg(event)" aria-label="Next photo">›</button>
+        </div>\` : ''}
+    </figure>\` : '';
 
-  const infoHTML = \`<div class="post-info-row">
-    \${p.height ? \`<div class="info-pill"><span class="label">Height</span><span class="value">\${esc(p.height)}</span></div>\` : ''}
-    \${p.weight ? \`<div class="info-pill"><span class="label">Weight</span><span class="value">\${esc(p.weight)}</span></div>\` : ''}
-    <div class="info-pill"><span class="label">State</span><span class="value">\${esc(p.state)}</span></div>
-    <div class="info-pill"><span class="label">County</span><span class="value">\${esc(p.county)}</span></div>
-    \${p.city ? \`<div class="info-pill"><span class="label">City</span><span class="value">\${esc(p.city)}</span></div>\` : ''}
-  </div>\`;
+  const vitals = [];
+  vitals.push(\`<span><b>\${esc(p.county)} Co., \${esc(p.state)}</b></span>\`);
+  if (p.city)   vitals.push(\`<span>city <b>\${esc(p.city)}</b></span>\`);
+  if (p.height) vitals.push(\`<span>ht <b>\${esc(p.height)}</b></span>\`);
+  if (p.weight) vitals.push(\`<span>wt <b>\${esc(p.weight)}</b></span>\`);
 
-  const bookingsHTML = p.bookings?.length ? \`
-    <div class="section-title">Booking History</div>
-    \${p.bookings.map((bk, bi) => \`
-    <div class="booking-block">
-      <div class="booking-header">
-        \${bk.booking_ref ? \`<span class="booking-ref">Booking ID: \${esc(bk.booking_ref)}</span>\` : ''}
-        \${bk.booking_date ? \`<span class="booking-date">📅 \${fmtDate(bk.booking_date)}</span>\` : ''}
-        \${bk.age_at_booking ? \`<span class="booking-age">Age at booking: \${bk.age_at_booking}</span>\` : ''}
-      </div>
-      \${bk.charges?.length ? \`
-        <div style="font-size:.72rem;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.4rem">Reported Charges</div>
-        \${bk.charges.map(c => \`
-        <div class="charge-row">
-          \${c.charge_code ? \`<span class="charge-code">\${esc(c.charge_code)}</span>\` : ''}
-          <span class="charge-desc">\${esc(c.charge_description)}</span>
-        </div>\`).join('')}
-      \` : ''}
-    </div>\`).join('')}
+  const bookings = p.bookings?.length ? \`
+    <div class="section-head">Booking history</div>
+    \${p.bookings.map(bk => \`
+      <div class="booking">
+        <div class="booking-meta">
+          \${bk.booking_ref ? \`<span class="ref">#\${esc(bk.booking_ref)}</span>\` : ''}
+          \${bk.booking_date ? \`<span class="dt">\${fmtLong(bk.booking_date)}</span>\` : ''}
+          \${bk.age_at_booking ? \`<span>age \${bk.age_at_booking}</span>\` : ''}
+        </div>
+        \${bk.charges?.length ? bk.charges.map(c => \`
+          <div class="charge">
+            \${c.charge_code ? \`<span class="charge-code">\${esc(c.charge_code)}</span>\` : '<span class="charge-code">—</span>'}
+            <span class="charge-desc">\${esc(c.charge_description)}</span>
+          </div>\`).join('') : '<div class="charge"><span class="charge-desc" style="color:var(--ink-mute);font-style:italic">No charges listed.</span></div>'}
+      </div>\`).join('')}
   \` : '';
 
-  const sourceHTML = p.source_url
-    ? \`<a href="\${esc(p.source_url)}" target="_blank" rel="noopener noreferrer" class="source-link">↗ Source Record</a>\`
+  const source = p.source_url
+    ? \`<a href="\${esc(p.source_url)}" target="_blank" rel="noopener noreferrer" class="source">Original record ↗</a>\`
     : '';
 
-  return carouselHTML + infoHTML + bookingsHTML + sourceHTML;
+  const subtitle = \`\${esc(p.county)} County, \${esc(p.state)}\`;
+
+  return \`\${photo}
+    <h1>\${esc(p.name)}</h1>
+    <div class="subtitle">\${subtitle}</div>
+    <div class="vitals">\${vitals.join('')}</div>
+    \${bookings}
+    \${source}
+  \`;
 }
 
-function prevImg(e) { e.stopPropagation(); currentImgIdx = (currentImgIdx - 1 + currentImages.length) % currentImages.length; updateCarousel(); }
-function nextImg(e) { e.stopPropagation(); currentImgIdx = (currentImgIdx + 1) % currentImages.length; updateCarousel(); }
-function updateCarousel() {
+function prevImg(e){ e.stopPropagation(); currentImgIdx = (currentImgIdx - 1 + currentImages.length) % currentImages.length; updateCarousel(); }
+function nextImg(e){ e.stopPropagation(); currentImgIdx = (currentImgIdx + 1) % currentImages.length; updateCarousel(); }
+function updateCarousel(){
   if (!currentImages.length) return;
-  const img = document.getElementById('carousel-img');
-  const ctr = document.getElementById('carousel-counter');
+  const img = document.getElementById('d-img');
+  const ctr = document.getElementById('d-counter');
   if (img) img.src = '/media/' + encodeURIComponent(currentImages[currentImgIdx].image_key);
   if (ctr && currentImages.length > 1) ctr.textContent = (currentImgIdx+1) + ' / ' + currentImages.length;
 }
 
-function closeModal(e) {
-  if (e && e.target !== document.getElementById('modal-backdrop')) return;
-  // If we're on a /mugshot/:id URL, walk back so the URL updates
-  if (/^\\/mugshot\\/\\d+/.test(location.pathname)) {
-    history.back();
-    return;
-  }
-  hideModal();
+function closeDossier(e){
+  if (e && e.target !== document.getElementById('dossier-bg')) return;
+  if (/^\\/mugshot\\/\\d+/.test(location.pathname)){ history.back(); return; }
+  hideDossier();
 }
-function hideModal() {
-  document.getElementById('modal-backdrop').classList.remove('open');
+function hideDossier(){
+  document.getElementById('dossier-bg').classList.remove('open');
   document.body.style.overflow = '';
   document.title = DEFAULT_TITLE;
 }
-document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeDossier(); });
 
-// Deep-link + back/forward support
 window.addEventListener('popstate', () => {
   const m = location.pathname.match(/^\\/mugshot\\/(\\d+)/);
-  if (m) {
-    openPost(parseInt(m[1]));  // no event → no pushState
-  } else {
-    hideModal();
-  }
+  if (m) openPost(parseInt(m[1]));
+  else hideDossier();
 });
-// On initial load, if URL is /mugshot/:id, open it after the grid loads
-(function() {
+(function(){
   const m = location.pathname.match(/^\\/mugshot\\/(\\d+)/);
-  if (m) {
-    // Replace state so back-button lands on "/"
-    history.replaceState({ id: parseInt(m[1]) }, '', location.pathname);
-    // Defer so the grid can load first
+  if (m){
+    history.replaceState({id: parseInt(m[1])}, '', location.pathname);
     window.addEventListener('load', () => openPost(parseInt(m[1])));
   }
 })();
 
-// ── Helpers ───────────────────────────────────────────────────────
-function esc(s) {
+/* ── Helpers ─────────────────────────────────────────────── */
+function esc(s){
   return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
-function fmtDate(iso) {
+function fmtLong(iso){
   if (!iso) return '';
-  try { return new Date(iso + (iso.length===10?'T00:00:00':'')).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}); } catch { return iso; }
+  try{
+    return new Date(iso + (iso.length===10?'T00:00:00':''))
+      .toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  }catch{return iso}
 }
-function toast(msg, ms=2500) {
+function fmtShort(iso){
+  if (!iso) return '';
+  try{
+    const d = new Date(iso + (iso.length===10?'T00:00:00':''));
+    return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'2-digit'});
+  }catch{return iso}
+}
+const WORDS = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+function numWord(n){
+  if (n == null) return '—';
+  if (n <= 20) return WORDS[n];
+  return n.toLocaleString();
+}
+function toast(msg, ms=2500){
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), ms);
